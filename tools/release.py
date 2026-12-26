@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -27,7 +28,11 @@ TARGETS = {
 
 def cargo(*args: str) -> str:
     command = ["cargo", *args, "--locked", "--manifest-path", str(RUST / "Cargo.toml")]
-    return subprocess.run(command, check=True, text=True, stdout=subprocess.PIPE).stdout
+    # The compiler writes the path of every source file inside the program.
+    flags = f"--remap-path-prefix={ROOT}=kotsu --remap-path-prefix={Path.home()}=home"
+    env = {**os.environ, "RUSTFLAGS": flags}
+    done = subprocess.run(command, check=True, text=True, stdout=subprocess.PIPE, env=env)
+    return done.stdout
 
 
 def licenses() -> str:
@@ -88,6 +93,9 @@ def main() -> None:
     shutil.copy(WINDOW / "assets" / "kotsu.svg", DIST)
     shutil.copy(WINDOW / "assets" / "kotsu.ico", DIST)
     (DIST / "LICENSES.txt").write_text(licenses(), encoding="utf-8", newline="\n")
+    for file in DIST.iterdir():
+        if str(Path.home()).encode() in file.read_bytes():
+            raise SystemExit(f"{file.name} shows the personal folder of who built it")
     sums = [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}" for f in DIST.iterdir()]
     text = "\n".join(sorted(sums, key=lambda line: line[66:])) + "\n"
     (DIST / "SHA256SUMS").write_text(text, encoding="utf-8", newline="\n")
