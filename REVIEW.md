@@ -18,7 +18,7 @@ parallel, each as a separate agent, and their result goes in the PR description.
 - Workflows: minimal `permissions`, Actions pinned by commit SHA, no `pull_request_target`.
 - Tests: no `skip`, `xfail`, retry-until-pass or sleep; new code has an error case; the test
   count did not drop (deleting a test needs the maintainer's approval).
-- Layers (`AGENTS.md`) and data rules (cents as `int`, transactions, migrations) respected.
+- Layers (`AGENTS.md`) and data rules (whole cents, transactions, migrations) respected.
 - Docs: README and `AGENTS.md` updated in the same PR that changes what they describe; links exist.
 - Anything that could not be verified here is listed as a limitation.
 

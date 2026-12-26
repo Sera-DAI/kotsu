@@ -42,3 +42,6 @@ Thumbs.db
 # Android release key: never commit
 *.jks
 *.keystore
+
+# Rust
+target/

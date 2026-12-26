@@ -1,45 +1,67 @@
-# Kotsu installer for Windows (PowerShell).
+# Kotsu installer for Windows (64-bit). No administrator, no Python.
 #   irm https://raw.githubusercontent.com/Sera-DAI/kotsu/main/install.ps1 | iex
-# Checks Python (3.11+), installs pipx if missing, then installs Kotsu.
-# No administrator needed. To update, run it again.
-$ErrorActionPreference = 'Stop'
-$repo = 'kotsu-cli'
+# To update, close Kotsu and run it again. To remove (your data stays):
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Sera-DAI/kotsu/main/install.ps1))) -Remove
+param([switch]$Remove)
 
-function Find-Python {
-    foreach ($c in @(@('py', '-3'), @('python'), @('python3'))) {
-        if (-not (Get-Command $c[0] -ErrorAction SilentlyContinue)) { continue }
-        $args1 = @()
-        if ($c.Count -gt 1) { $args1 = $c[1..($c.Count - 1)] }
-        try {
-            $ok = & $c[0] @args1 -c 'import sys; print(int(sys.version_info >= (3, 11)))' 2>$null
-            if ($ok -eq '1') { return , $c }
-        } catch { }
+# In its own scope, so nothing stays in the person's session.
+& {
+    param([bool]$Remove)
+    $ErrorActionPreference = 'Stop'
+    # Windows PowerShell 5: the progress bar makes downloads very slow, and old TLS may be on.
+    $ProgressPreference = 'SilentlyContinue'
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+    $from = $env:KOTSU_FROM
+    if (-not $from) { $from = 'https://github.com/Sera-DAI/kotsu/releases/latest/download' }
+    $folder = Join-Path $env:LOCALAPPDATA 'Programs\Kotsu'
+    $program = Join-Path $folder 'kotsu.exe'
+    $icon = Join-Path $folder 'kotsu.ico'
+    $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Kotsu.lnk'
+
+    $running = Get-Process -Name kotsu -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program }
+    if ($running) {
+        Write-Host 'Kotsu is open. Close it and run this again.' -ForegroundColor Yellow
+        return
     }
-    return $null
-}
+    if ($Remove) {
+        foreach ($file in $menu, $program, $icon) {
+            if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
+        }
+        Write-Host "Kotsu was removed. Your data stays in $(Join-Path $env:APPDATA 'kotsu')."
+        return
+    }
 
-$py = Find-Python
-if (-not $py) {
-    Write-Host 'Python 3.11 or newer not found.' -ForegroundColor Yellow
-    Write-Host 'Install it from https://www.python.org/downloads/ (tick "Add python.exe to PATH") and run this command again.'
-    exit 1
-}
-$exe = $py[0]
-$pre = @()
-if ($py.Count -gt 1) { $pre = $py[1..($py.Count - 1)] }
+    $temporary = Join-Path ([IO.Path]::GetTempPath()) ('kotsu-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $temporary | Out-Null
+    try {
+        Write-Host 'Downloading Kotsu...'
+        foreach ($file in 'kotsu-windows-x64.exe', 'kotsu.ico', 'SHA256SUMS') {
+            Invoke-WebRequest -UseBasicParsing -Uri "$from/$file" -OutFile (Join-Path $temporary $file)
+        }
+        $sums = Get-Content -LiteralPath (Join-Path $temporary 'SHA256SUMS')
+        foreach ($file in 'kotsu-windows-x64.exe', 'kotsu.ico') {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $temporary $file)).Hash.ToLower()
+            if ($sums -notcontains "$hash  $file") {
+                throw "The download of $file is damaged. Nothing was installed: try again."
+            }
+        }
+        New-Item -ItemType Directory -Force -Path $folder | Out-Null
+        Move-Item -Force -LiteralPath (Join-Path $temporary 'kotsu.ico') -Destination $icon
+        Move-Item -Force -LiteralPath (Join-Path $temporary 'kotsu-windows-x64.exe') -Destination $program
 
-& $exe @pre -m pipx --version *> $null
-if ($LASTEXITCODE -ne 0) {
-    Write-Host 'Installing pipx...'
-    & $exe @pre -m pip install --user --quiet pipx
-    if ($LASTEXITCODE -ne 0) { throw 'Failed to install pipx.' }
-}
-& $exe @pre -m pipx ensurepath *> $null
-
-Write-Host 'Installing Kotsu...'
-& $exe @pre -m pipx install --force $repo
-if ($LASTEXITCODE -ne 0) { throw 'Failed to install Kotsu.' }
-
-Write-Host ''
-Write-Host 'Done! Close and reopen the terminal and run: kotsu' -ForegroundColor Green
-Write-Host 'To update, run this installer again.'
+        $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($menu)
+        $shortcut.TargetPath = $program
+        $shortcut.WorkingDirectory = $folder
+        $shortcut.IconLocation = $icon
+        $shortcut.Description = 'Personal finance, offline'
+        $shortcut.Save()
+    }
+    finally {
+        Remove-Item -Recurse -Force -LiteralPath $temporary
+    }
+    Write-Host 'Installed. Open Kotsu from the Start menu.' -ForegroundColor Green
+    if (Get-Command kotsu -ErrorAction SilentlyContinue) {
+        Write-Host 'The old terminal version is still there. To remove it (your data stays): pipx uninstall kotsu-cli'
+    }
+} $Remove.IsPresent
