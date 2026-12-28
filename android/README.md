@@ -1,12 +1,12 @@
 # Kotsu for Android
 
-Native Kotlin + Jetpack Compose app. The PC version stays in Python.
+Native Kotlin + Jetpack Compose app. The PC version is in Rust, in
+`../rust`. This app is paused.
 
-- `core/` is a pure Kotlin copy of the Python domain rules (quick line, currency,
+- `core/` is a pure Kotlin copy of the domain rules (quick line, currency,
   installment dates, recurrence, stamps, merge, check code, exchange file) plus `Book`, the
-  phone's database (D43). Its tests run the shared cases in `../vectors/*.json`, generated from
-  the Python domain by `tools/generate_vectors.py`. If a rule changes in Python, regenerate
-  the vectors and the Kotlin tests will fail until `core/` matches.
+  phone's database. Its tests run the shared cases in `../vectors/*.json`, shared with
+  the PC version.
 - `app/` is the Compose UI: the main screen in the Cotton Candy theme (night and light,
   ⋯ menu or `t`), the quick line with a live preview, and the dialogs. Data is saved in
   `kotsu.json` in the app's private folder after every change.
@@ -14,7 +14,7 @@ Native Kotlin + Jetpack Compose app. The PC version stays in Python.
 ## Exchange with the PC
 
 On the phone: ⋯ → export exchange file, save it (e.g. to Drive), then on the PC
-`kotsu --import FILE`. The other way: `kotsu --export FILE` on the PC, ⋯ → import exchange
+press `x` and import it. The other way: `x` and export on the PC, ⋯ → import exchange
 file on the phone. ⋯ → check code must equal the PC's (key `v`).
 
 Deleted entries stay deleted when you import (the deletion is newer than the file). To get

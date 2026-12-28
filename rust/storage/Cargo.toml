@@ -1,0 +1,21 @@
+[package]
+name = "kotsu-storage"
+description = "Kotsu's data on disk: database, exchange file, backup, lock and folders."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+kotsu-domain = { path = "../domain" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+gethostname = "1"
+# `bundled`: SQLite is compiled into the program, so nothing has to be installed.
+rusqlite = { version = "0.37", features = ["backup", "bundled"] }
+serde_json = "1"
+# Only to know whether the program that left a lock is still running.
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+tempfile = "3"
+toml = { version = "0.9", default-features = false, features = ["display", "parse", "serde", "std"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,24 @@
+[package]
+name = "kotsu-window"
+description = "Kotsu's window: the screen on top of the core."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "kotsu"
+path = "src/main.rs"
+
+[dependencies]
+kotsu-domain = { path = "../domain" }
+kotsu-storage = { path = "../storage" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+toml = { version = "0.9", default-features = false, features = ["display", "parse", "serde", "std"] }
+rfd = "0.18.0"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

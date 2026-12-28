@@ -3,7 +3,10 @@
 /.github/            @Sera-DAI
 /.claude/            @Sera-DAI
 /tools/check.py      @Sera-DAI
-/tools/layers.py     @Sera-DAI
+/install.sh          @Sera-DAI
+/install.ps1         @Sera-DAI
+/tools/release.py    @Sera-DAI
+/rust-toolchain.toml @Sera-DAI
 /tools/pre_push_gate.py @Sera-DAI
 /.gitattributes      @Sera-DAI
 /.gitignore          @Sera-DAI
