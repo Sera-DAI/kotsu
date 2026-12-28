@@ -1,4 +1,4 @@
-//! The cases shared with the Python and Android versions (`vectors/*.json`).
+//! The cases shared with the Android version (`vectors/*.json`).
 
 #![allow(clippy::unwrap_used)]
 

@@ -1,6 +1,6 @@
 //! Merging data between devices. Pure: takes and returns states.
 //!
-//! Rules (the same in Python and Android; the cases in `vectors/` apply to all):
+//! Rules (the same in Android; the cases in `vectors/` apply to all):
 //!
 //! - For the same `uid`, the record with the larger stamp wins, whole.
 //! - A deleted entry leaves a tombstone, which beats the entry if it is newer.
