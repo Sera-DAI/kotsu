@@ -20,8 +20,9 @@ use crate::text::words;
 
 pub const MAX_INSTALLMENTS: u32 = 120;
 
-/// Largest amount accepted: the total of a purchase still fits the database's integer.
-pub const MAX_AMOUNT: i64 = i64::MAX / MAX_INSTALLMENTS as i64;
+/// Largest amount accepted, typed or imported: 10 billion reais. Millions of them still add up
+/// inside the database's integer. The paused Android app does not have this limit yet.
+pub const MAX_AMOUNT: i64 = 1_000_000_000_000;
 
 /// A line that cannot be saved. The message is shown to the user as is.
 #[derive(Clone, Debug, PartialEq, Eq)]

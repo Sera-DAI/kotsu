@@ -3,7 +3,7 @@
 //! Never edit a published one: add the next number to the folder and to `ALL`.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rusqlite::backup::{Backup, StepResult};
 use rusqlite::{Connection, TransactionBehavior};
@@ -18,6 +18,9 @@ pub const ALL: [&str; 4] = [
     include_str!("../migrations/0004_english_names.sql"),
 ];
 
+/// How long a copy waits for another program to let go of the database.
+const PATIENCE: Duration = Duration::from_secs(5);
+
 pub fn schema_version(connection: &Connection) -> Result<i64> {
     Ok(connection.query_row("PRAGMA user_version", [], |row| row.get(0))?)
 }
@@ -27,13 +30,16 @@ pub fn copy_database(source: &Connection, target: &Path) -> Result<()> {
     let mut target = Connection::open(target)?;
     let copy = Backup::new(source, &mut target)?;
     // One step copies everything; it only repeats if another program is writing.
-    for _ in 0..100 {
+    let start = Instant::now();
+    loop {
         match copy.step(-1)? {
             StepResult::Done => return Ok(()),
+            _ if start.elapsed() > PATIENCE => {
+                return Err(Error::Io(std::io::ErrorKind::TimedOut.into()));
+            }
             _ => std::thread::sleep(Duration::from_millis(50)),
         }
     }
-    Err(Error::Io(std::io::ErrorKind::TimedOut.into()))
 }
 
 /// Applies the pending migrations, each in its own transaction.

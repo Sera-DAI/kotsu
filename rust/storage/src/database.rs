@@ -87,6 +87,10 @@ impl Database {
         self.now_ms = Box::new(now_ms);
     }
 
+    pub(crate) fn now_ms(&self) -> u64 {
+        (self.now_ms)()
+    }
+
     /// `None` for a database in memory.
     pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()
@@ -113,7 +117,7 @@ impl Database {
 
     /// Runs `change` in a transaction, with a new stamp for everything it touches.
     fn write<T>(&mut self, change: impl FnOnce(&Transaction, &str) -> Result<T>) -> Result<T> {
-        let now = (self.now_ms)();
+        let now = self.now_ms();
         let t = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;

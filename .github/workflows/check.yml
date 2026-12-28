@@ -55,6 +55,17 @@ jobs:
               $target = (New-Object -ComObject WScript.Shell).CreateShortcut($menu).TargetPath
               if ($target -ne $program) { throw "$time`: the shortcut opens $target" }
             }
+            # A damaged download is refused and the installed program stays.
+            $download = 'dist/kotsu-windows-x64.exe'
+            $before = (Get-FileHash $program).Hash
+            Copy-Item $download good.exe
+            Add-Content $download 'damaged'
+            $refused = $false
+            try { Get-Content -Raw install.ps1 | Invoke-Expression }
+            catch { $refused = "$_" -like '*is damaged*' }
+            Move-Item -Force good.exe $download
+            if (-not $refused) { throw 'a damaged download was accepted' }
+            if ((Get-FileHash $program).Hash -ne $before) { throw 'a damaged download was installed' }
             & ([scriptblock]::Create((Get-Content -Raw install.ps1))) -Remove
             if ((Test-Path $program) -or (Test-Path $menu)) { throw 'not removed' }
           } finally { Stop-Process $server }

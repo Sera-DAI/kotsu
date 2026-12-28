@@ -10,8 +10,9 @@ use chrono::{Datelike, NaiveDate};
 use serde_json::{Map, Value, json};
 
 use crate::Kind;
+use crate::line::MAX_AMOUNT;
 use crate::month::LAST_YEAR;
-use crate::stamp::is_stamp;
+use crate::stamp::{LAST_IMPORTED, is_stamp};
 use crate::text::{name_key, strip};
 
 /// Format of the exchange file written by this version.
@@ -129,7 +130,8 @@ fn filled(value: &Value) -> Option<&str> {
 }
 
 fn stamp(record: &Value, key: &str, what: impl FnOnce() -> String) -> Checked<String> {
-    let text = get(record, key)?.as_str().filter(|text| is_stamp(text));
+    let text = get(record, key)?.as_str();
+    let text = text.filter(|text| is_stamp(text) && *text < LAST_IMPORTED);
     require(text.is_some(), || format!("stamp of {}", what()))?;
     Ok(text.unwrap_or_default().to_owned())
 }
@@ -369,7 +371,8 @@ fn read_movement(
 ) -> Checked<Movement> {
     let description = get(item, "description")?.as_str();
     require(description.is_some(), || format!("description of {what}"))?;
-    let amount = get(item, "amount")?.as_i64().filter(|amount| *amount > 0);
+    let amount = get(item, "amount")?.as_i64();
+    let amount = amount.filter(|amount| (1..=MAX_AMOUNT).contains(amount));
     require(amount.is_some(), || format!("amount of {what}"))?;
     let kind = get(item, "kind")?.as_str().and_then(Kind::parse);
     require(kind.is_some(), || format!("kind of {what}"))?;

@@ -16,10 +16,10 @@ use kotsu_domain::merge::{Summary, compare, describe, merge, summarize};
 use kotsu_domain::month::{Month, installment_date};
 use kotsu_domain::state::{self, State};
 use kotsu_domain::text::{name_key, strip};
-use kotsu_storage::exchange::read_file;
 use kotsu_storage::{Account, Category, Database, Used};
 
-pub const HINT: &str = "e.g. 89,90 groceries #food @nubank   +3500 salary @itau   120 fridge 10x";
+pub const HINT: &str =
+    "e.g. 89,90 groceries #food @nubank   +3500 salary @itau   120 fridge @nubank 10x";
 const FILTER_HINT: &str = "filter: @account   #category   @account #category   or just the name";
 const MONTHS: [&str; 12] = [
     "January",
@@ -1079,7 +1079,7 @@ impl Ledger {
 
     /// Says what importing would do before doing it.
     fn ask_join(&mut self, file: PathBuf) -> Outcome<()> {
-        let there = read_file(&file).map_err(not_imported)?;
+        let there = self.db.read_file(&file).map_err(not_imported)?;
         let here = self.db.state().map_err(not_imported)?;
         let after = merge(&here, &there);
         if after == here {
@@ -1116,7 +1116,7 @@ impl Ledger {
 
     fn import(&mut self, file: &Path) -> Outcome<()> {
         // Read before, in case the file is on a drive that is removed right after.
-        let there = read_file(file).map_err(not_imported)?;
+        let there = self.db.read_file(file).map_err(not_imported)?;
         let summary = self.db.import(file).map_err(not_imported)?;
         // An open edit may be of an entry that changed or is gone.
         self.open_line(Mode::Add, String::new());
@@ -1152,7 +1152,7 @@ impl Ledger {
     }
 
     fn compare_with(&mut self, file: &Path) -> Outcome<()> {
-        let there = read_file(file).map_err(|error| error.to_string())?;
+        let there = self.db.read_file(file).map_err(|error| error.to_string())?;
         let here = self.db.state().map_err(|error| error.to_string())?;
         let found = compare(&here, &there);
         if found.is_equal() {

@@ -2,11 +2,15 @@
 
 pub const ZERO_STAMP: &str = "0000000000000-0000-00000000";
 
+/// Stamps from other devices stop at the year 2100. Past the 13 digits there is no next stamp,
+/// and nothing else could be saved. The paused Android app does not have this limit yet.
+pub const LAST_IMPORTED: &str = "4102444800000-0000-00000000";
+
 const LAST_COUNTER: u32 = 9999;
 
 /// Next stamp: always larger than `last`, even with the clock behind.
 ///
-/// `None` if `last` is not a stamp.
+/// `None` if `last` is not a stamp or there is no room for another one.
 pub fn stamp(now_ms: u64, last: &str, replica: &str) -> Option<String> {
     if !is_stamp(last) {
         return None;
@@ -20,7 +24,7 @@ pub fn stamp(now_ms: u64, last: &str, replica: &str) -> Option<String> {
     } else {
         (last_ms + 1, 0)
     };
-    Some(format!("{ms:013}-{counter:04}-{replica}"))
+    Some(format!("{ms:013}-{counter:04}-{replica}")).filter(|next| is_stamp(next))
 }
 
 /// 13 digits, 4 digits and 8 lowercase hex digits, joined by `-`.

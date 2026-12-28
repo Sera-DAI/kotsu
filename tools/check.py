@@ -1,6 +1,6 @@
 """Kotsu's checker, in two levels.
 
-    python tools/check.py --quick   format, lint and the rules (domain) tests
+    python tools/check.py --quick   format, lint and the tests of rules and storage
     python tools/check.py           everything
 
 Run it before every commit; the full one before every PR. A full run that passes on a clean,
@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     py = sys.executable
     head = _head()
     rust = ["--manifest-path", "rust/Cargo.toml"]
-    tests = ["-p", "kotsu-domain"] if args.quick else ["--workspace"]
+    tests = ["-p", "kotsu-domain", "-p", "kotsu-storage"] if args.quick else ["--workspace"]
     steps = [
         ("ruff (lint)", [py, "-m", "ruff", "check", "."]),
         ("ruff (format)", [py, "-m", "ruff", "format", "--check", "."]),

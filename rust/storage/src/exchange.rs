@@ -19,8 +19,11 @@ use crate::Result;
 use crate::database::Database;
 use crate::migrations::copy_database;
 
-/// Reads and checks an exchange file.
-pub fn read_file(source: &Path) -> Result<State> {
+/// How far ahead of this computer's clock a file may be. Kotsu here continues from the latest
+/// stamp it has seen, so one far ahead would pass to everything saved afterwards.
+const AHEAD: u64 = 366 * 24 * 60 * 60 * 1000;
+
+fn read_file(source: &Path) -> Result<State> {
     let name = source.display();
     let text = fs::read_to_string(source)
         .map_err(|error| ExchangeError(format!("could not read {name}: {error}")))?;
@@ -30,6 +33,19 @@ pub fn read_file(source: &Path) -> Result<State> {
 }
 
 impl Database {
+    /// Reads and checks an exchange file, without importing it.
+    pub fn read_file(&self, source: &Path) -> Result<State> {
+        let state = read_file(source)?;
+        let limit = format!("{:013}-9999-ffffffff", self.now_ms().saturating_add(AHEAD));
+        if *highest_stamp(&state) > *limit {
+            let text = "the file has changes dated more than a year from now: check the date and \
+                        time of this computer and of the other device. A date that was wrong \
+                        when something was saved also causes this";
+            return Err(ExchangeError(text.into()).into());
+        }
+        Ok(state)
+    }
+
     /// Writes the exchange file, whole or not at all. Returns the check code.
     pub fn export(&self, target: &Path, now: NaiveDateTime) -> Result<String> {
         let state = self.state()?;
@@ -61,7 +77,7 @@ impl Database {
     /// Before changing anything, keeps a copy of the database with the other backups (just
     /// one, replaced on every import that changes something).
     pub fn import(&mut self, source: &Path) -> Result<Summary> {
-        let remote = read_file(source)?;
+        let remote = self.read_file(source)?;
         let local = self.state()?;
         let new = merge(&local, &remote);
         if new != local

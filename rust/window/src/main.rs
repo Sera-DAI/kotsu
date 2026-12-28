@@ -15,6 +15,7 @@ mod start;
 mod tests;
 mod view;
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -231,25 +232,47 @@ fn fonts() -> FontDefinitions {
     fonts
 }
 
-/// `kotsu [--data FOLDER] [--sample] [--version]`
-fn main() -> eframe::Result {
-    let mut args = std::env::args_os().skip(1);
-    let mut data = None;
-    let mut sample = false;
+const USAGE: &str = "usage: kotsu [--data FOLDER] [--sample] [--version]";
+
+/// What was asked on the command line.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Asked {
+    data: Option<PathBuf>,
+    sample: bool,
+    version: bool,
+}
+
+/// `None` if it cannot be understood. `--data` without a folder is not ignored: that would open
+/// the real data instead of the folder the person meant.
+fn read_args(mut args: impl Iterator<Item = OsString>) -> Option<Asked> {
+    let mut asked = Asked::default();
     while let Some(arg) = args.next() {
         match arg.to_str() {
-            Some("--data") => data = args.next().map(PathBuf::from),
-            Some("--sample") => sample = true,
-            Some("--version") => {
-                println!("kotsu {VERSION}");
-                return Ok(());
+            Some("--data") => {
+                let folder = args.next()?;
+                if folder.is_empty() || folder.to_string_lossy().starts_with("--") {
+                    return None;
+                }
+                asked.data = Some(folder.into());
             }
-            _ => {
-                eprintln!("usage: kotsu [--data FOLDER] [--sample] [--version]");
-                std::process::exit(2);
-            }
+            Some("--sample") => asked.sample = true,
+            Some("--version") => asked.version = true,
+            _ => return None,
         }
     }
+    Some(asked)
+}
+
+fn main() -> eframe::Result {
+    let Some(asked) = read_args(std::env::args_os().skip(1)) else {
+        eprintln!("{USAGE}");
+        std::process::exit(2);
+    };
+    if asked.version {
+        println!("kotsu {VERSION}");
+        return Ok(());
+    }
+    let Asked { data, sample, .. } = asked;
     let folders = match (sample, Folders::of_this_computer()) {
         (true, _) => None,
         (false, Ok(mut folders)) => {

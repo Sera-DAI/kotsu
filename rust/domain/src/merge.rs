@@ -1,6 +1,10 @@
 //! Merging data between devices. Pure: takes and returns states.
 //!
-//! Rules (the same in Android; the cases in `vectors/` apply to all):
+//! The Android app shares the cases in `vectors/`, but not what happens to the other accounts of
+//! a deleted name, to what moved between accounts and to a month whose series is gone: there it
+//! still follows the old rule.
+//!
+//! Rules:
 //!
 //! - For the same `uid`, the record with the larger stamp wins, whole.
 //! - A deleted entry leaves a tombstone, which beats the entry if it is newer.

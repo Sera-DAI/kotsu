@@ -693,7 +693,10 @@ fn an_import_that_removes_the_filtered_account_shows_everything_again() {
     assert_eq!(pc.count(), 1);
     // What the phone writes after deleting the account.
     let text = fs::read_to_string(&file).unwrap();
-    let state = kotsu_storage::exchange::read_file(&file).unwrap();
+    let state = kotsu_storage::Database::in_memory()
+        .unwrap()
+        .read_file(&file)
+        .unwrap();
     let itau = state
         .accounts
         .iter()
@@ -701,8 +704,8 @@ fn an_import_that_removes_the_filtered_account_shows_everything_again() {
         .unwrap()
         .uid
         .clone();
-    let mark =
-        format!(r#""tombstones":[{{"uid":"{itau}","deleted_at":"9000000000000-0000-ffffffff"}}"#);
+    let now = chrono::Utc::now().timestamp_millis() + 60_000;
+    let mark = format!(r#""tombstones":[{{"uid":"{itau}","deleted_at":"{now}-0000-ffffffff"}}"#);
     fs::write(&file, text.replace(r#""tombstones":["#, &mark)).unwrap();
     pc.exchange(Key::I, &file);
     assert!(pc.asked().1.contains("1 to remove"), "{}", pc.asked().1);
@@ -717,4 +720,24 @@ fn the_keys_at_the_bottom_can_be_clicked() {
     s.click(365.0, 726.0); // log
     s.text("1");
     assert_eq!(s.app().ledger.line, "1");
+}
+
+#[test]
+fn a_command_line_that_is_not_understood_opens_nothing() {
+    let read = |args: &[&str]| crate::read_args(args.iter().map(Into::into));
+    assert_eq!(read(&[]), Some(crate::Asked::default()));
+    let asked = read(&["--data", "folder"]).unwrap();
+    assert_eq!((asked.data, asked.sample), (Some("folder".into()), false));
+    assert!(read(&["--sample"]).unwrap().sample);
+    assert!(read(&["--version"]).unwrap().version);
+    let wrong: [&[&str]; 5] = [
+        &["--data"],
+        &["--data", ""],
+        &["--data", "--sample"],
+        &["--export", "x.json"],
+        &["folder"],
+    ];
+    for args in wrong {
+        assert_eq!(read(args), None, "{args:?}");
+    }
 }

@@ -18,7 +18,12 @@ fn day(text: &str) -> NaiveDate {
 #[test]
 fn an_amount_that_does_not_fit_is_refused_without_a_crash() {
     let today = day("2026-12-25");
-    for amount in ["9".repeat(17), "9".repeat(19), "9".repeat(400)] {
+    for amount in [
+        "9".repeat(11),
+        "9".repeat(17),
+        "9".repeat(19),
+        "9".repeat(400),
+    ] {
         let error = line::parse(&format!("{amount} house @b 120x"), today).unwrap_err();
         assert!(error.to_string().starts_with("unreadable amount: 999"));
     }
@@ -116,4 +121,11 @@ fn the_domain_does_no_io() {
         read += 1;
     }
     assert!(read > 0);
+}
+
+#[test]
+fn a_stamp_never_grows_into_something_that_is_not_one() {
+    let last = "9999999999999-9999-ab12cd34";
+    assert_eq!(stamp(1, last, "ab12cd34"), None);
+    assert_eq!(stamp(u64::MAX, ZERO_STAMP, "ab12cd34"), None);
 }

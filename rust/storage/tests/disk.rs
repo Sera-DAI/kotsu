@@ -23,6 +23,29 @@ fn names(folder: &Path) -> Vec<String> {
 // --- backup ----------------------------------------------------------------------
 
 #[test]
+fn a_backup_that_fails_keeps_the_earlier_ones_and_leaves_nothing_behind() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("kotsu.sqlite");
+    let mut db = Database::open(&path).unwrap();
+    db.create_account("Itaú", "#fff").unwrap();
+    let now: NaiveDateTime = "2026-11-01T10:30:05".parse().unwrap();
+    for _ in 0..5 {
+        db.backup(now).unwrap();
+    }
+    let backups = folder.path().join("backups");
+    let content = || {
+        let read = |name: &String| fs::read(backups.join(name)).unwrap();
+        let names = names(&backups);
+        (names.iter().map(read).collect::<Vec<_>>(), names)
+    };
+    let before = content();
+    let size = fs::metadata(&path).unwrap().len();
+    fs::write(&path, vec![b'x'; size as usize]).unwrap();
+    assert!(db.backup(now).is_err());
+    assert!(content() == before);
+}
+
+#[test]
 fn a_backup_never_overwrites_and_keeps_the_latest_five() {
     let folder = tempfile::tempdir().unwrap();
     let mut db = Database::open(&folder.path().join("kotsu.sqlite")).unwrap();
