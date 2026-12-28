@@ -10,7 +10,7 @@ kotsu-domain = { path = "../domain" }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 gethostname = "1"
 # `bundled`: SQLite is compiled into the program, so nothing has to be installed.
-rusqlite = { version = "0.37", features = ["backup", "bundled"] }
+rusqlite = { version = "0.44", features = ["backup", "bundled"] }
 serde_json = "1"
 # Only to know whether the program that left a lock is still running.
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
